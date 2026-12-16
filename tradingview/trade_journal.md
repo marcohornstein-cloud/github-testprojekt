@@ -52,3 +52,35 @@ Die Kurve ist glatt und faellt monoton, es ist also keine Zufallsspitze bei gena
 
 - Bitte Ergebnisse der Trades 2, 4, 5 bestaetigen.
 - Weitere Trades schicken, mindestens 5, auch Verlierer.
+
+## 6. Uhrzeit und Trade-Anzahl (16.12.2026)
+
+Datenbasis: 80 Signale, 6 Paare, 15 Min, 60 Tage. Zeiten in UTC (Deutschland = UTC+1 im Winter, +2 im Sommer).
+
+**Uhrzeit.** Mit Koerper-Filter (41 Trades):
+
+| Zeitfenster (UTC) | Trades | Treffer | R/Trade |
+|-------------------|--------|---------|---------|
+| 00-06 Asien | 11 | 55 % | +0,83 |
+| 06-09 London-Open | 5 | 60 % | +1,37 |
+| 09-12 London-Vormittag | 4 | 25 % | -0,08 |
+| 12-16 Ueberlappung | 11 | 45 % | +0,76 |
+| 16-20 NY-Nachmittag | 3 | 67 % | +1,54 |
+| 20-24 Spaet | 7 | 57 % | +1,36 |
+
+Ergebnis: Es gibt **keine feste Uhrzeit**, zu der die guten Trades laufen. Einzelne Stunden haben 1-4 Trades, das ist Zufall. Einzig auffaellig: 09-12 UTC (4 Trades, 1 Treffer) und Montag (6 Trades, 1 Treffer), Freitag 5 von 5. Zu duenn fuer einen Filter, nicht eingebaut. Beobachten.
+
+**Mehr oder weniger Trades?** Summe R ueber alle 6 Paare:
+
+| Variante | Trades | Treffer | Summe R | R/Trade |
+|----------|--------|---------|---------|---------|
+| Basis ohne Filter | 80 | 32 % | +14,2 | +0,18 |
+| **Basis + Koerper-Filter** | **41** | **51 %** | **+38,1** | **+0,93** |
+| Impuls >= 1,2 ATR + Filter | 63 | 38 % | +24,8 | +0,39 |
+| Impuls >= 1,0 ATR + Filter | 81 | 35 % | +18,1 | +0,22 |
+| Golden Pocket 0,5-0,786 + Filter | 51 | 37 % | +7,4 | +0,14 |
+| Pivot 3 + Filter | 50 | 38 % | +17,5 | +0,35 |
+| Impuls >= 2,0 ATR + Filter | 14 | 50 % | +10,9 | +0,78 |
+| CRV 1:2 + Filter | 42 | 52 % | +19,1 | +0,46 |
+
+Ergebnis: Lockerere Regeln bringen mehr Trades, aber weniger Gewinn insgesamt. Strengere (2,0 ATR) bringen zu wenig Trades. Die aktuelle Einstellung (1,5 ATR, 0,618-0,65, CRV 1:3, Koerper-Filter) ist in diesem Test das Optimum. Es ist dieselbe Datenbasis, auf der ich sie gewaehlt habe, also nicht unabhaengig bestaetigt.
