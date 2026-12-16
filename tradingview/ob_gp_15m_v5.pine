@@ -1,0 +1,247 @@
+//@version=6
+// OB + Trend + Golden Pocket, V5 (15-Minuten-Chart, deutsche Zeit)
+// Aenderungen gegenueber V4:
+//  1) Fehlerkorrektur: Das Signal darf nicht auf der Impulskerze selbst kommen. Zwischen Impuls und Einstieg muessen mind. "Abstand" Kerzen liegen.
+//  2) Handelsfenster statt Arbeitszeit-Sperre: Standard 22:00-08:00 deutsche Zeit (Test: Abend 17-22 Uhr war das schlechteste Fenster).
+//     Da du nachts schlaefst, muss dafuer ein Alarm/Automat laufen (TradingView-Alarm -> Broker/cBot), manuell ist das nicht machbar.
+//  3) Optional: maximales Alter des Orderblocks, Pause nach Stop-Loss, Risiko 1 % vom Startkapital pro Trade (Positionsgroesse automatisch).
+//  4) Ergebnis-Beschriftung (Take-Profit / Stop-Loss / Break-even) wird jetzt selbst aus den Kerzen berechnet,
+//     nicht mehr aus dem Strategy-Tester. Sie erscheint damit immer. Bei Unterschieden zaehlt der Strategy-Tester.
+// Test (Python, 28 Paare): siehe tradingview/trade_journal.md. Keine belegte Gewinn-Strategie.
+strategy("OB + Golden Pocket V5 (15m, Nachtfenster, deutsche Zeit)", overlay = true,
+     initial_capital = 10000, currency = currency.USD,
+     default_qty_type = strategy.fixed, default_qty_value = 10000,
+     margin_long = 1, margin_short = 1,
+     pyramiding = 0, commission_type = strategy.commission.cash_per_order,
+     commission_value = 0.5, slippage = 5, max_boxes_count = 500, max_labels_count = 500)
+
+// ---- Inputs ----
+rr          = input.float(3.0,  "CRV (Reward : Risk)", minval = 0.5, step = 0.5)
+riskPct     = input.float(1.0,  "Risiko pro Trade (% vom Startkapital)", minval = 0.1, step = 0.1)
+emaFastLen  = input.int(50,     "Trend: EMA schnell", minval = 2)
+emaSlowLen  = input.int(200,    "Trend: EMA langsam", minval = 2)
+pivLen      = input.int(5,      "Swing-Pivot Laenge", minval = 2)
+gpTopPct    = input.float(0.618, "Golden Pocket von", step = 0.001)
+gpBotPct    = input.float(0.65,  "Golden Pocket bis", step = 0.001)
+impMult     = input.float(1.5,  "Impuls-Kerze: Koerper >= x ATR", step = 0.1)
+obLookback  = input.int(10,     "Orderblock: Rueckblick (Kerzen)", minval = 2)
+minGap      = input.int(3,      "Mindestabstand Impuls -> Einstieg (Kerzen, 0 = wie V4)", minval = 0)
+obMaxAge    = input.int(0,      "Orderblock hoechstens x Kerzen alt (0 = aus, Test 15m: 32-64)", minval = 0)
+atrLen      = input.int(14,     "ATR Laenge", minval = 1)
+slBufATR    = input.float(0.25, "SL-Puffer (x ATR)", step = 0.05)
+maxRiskATR  = input.float(4.0,  "Max. Risiko (x ATR), sonst kein Trade", step = 0.5)
+minRiskATR  = input.float(0.0,  "Min. Stopp-Abstand (x ATR), 0 = aus (H1-Test: 1.25)", minval = 0.0, step = 0.05)
+maxBodyPct  = input.float(1.0,  "Signalkerze: Koerper max. x der Kerzenspanne (1.0 = aus)", minval = 0.1, maxval = 1.0, step = 0.05)
+htfLen      = input.int(200,    "Grosstrend: EMA-Laenge auf dem Tageschart (0 = aus)", minval = 0)
+winOn       = input.bool(true,  "Handelsfenster benutzen (ausserhalb keine neuen Trades)")
+winFrom     = input.int(22,     "Fenster 1 ab Stunde (deutsche Zeit)", minval = 0, maxval = 23)
+winTo       = input.int(8,      "Fenster 1 bis vor Stunde (kleiner als 'ab' = ueber Mitternacht)", minval = 0, maxval = 24)
+win2From    = input.int(0,      "Fenster 2 ab Stunde (gleich wie bis = aus)", minval = 0, maxval = 23)
+win2To      = input.int(0,      "Fenster 2 bis vor Stunde", minval = 0, maxval = 24)
+coolBars    = input.int(0,      "Pause nach Stop-Loss in gleicher Richtung (Kerzen, 0 = aus, Test: 32)", minval = 0)
+beR         = input.float(0.0,  "Break-even: SL auf Einstieg ab x R Gewinn (0 = aus, Test-Empfehlung 1.0)", minval = 0.0, step = 0.25)
+oneWeekly   = input.bool(false, "Max. 1 Trade pro Woche (Video: an; Journal-Test: aus)")
+lineW       = input.int(1,      "Linienbreite SL/TP/Einstieg", minval = 1, maxval = 4)
+showBoxes   = input.bool(true,  "Risiko-/Ziel-Boxen anzeigen")
+boxW        = input.int(150,    "Breite der Trade-Box (Kerzen)", minval = 5, maxval = 400)
+
+// ---- Basis ----
+atr    = ta.atr(atrLen)
+emaF   = ta.ema(close, emaFastLen)
+emaS   = ta.ema(close, emaSlowLen)
+trendUp = emaF > emaS and close > emaS
+trendDn = emaF < emaS and close < emaS
+// Grosstrend: nur Long ueber, nur Short unter der Tages-EMA (Vortageswert, damit nichts nachtraeglich springt)
+emaH     = request.security(syminfo.tickerid, "D", ta.ema(close, math.max(htfLen, 1))[1], lookahead = barmerge.lookahead_on)
+htfLongOk  = htfLen == 0 or close > emaH
+htfShortOk = htfLen == 0 or close < emaH
+
+// ---- Swings (fuer Fibonacci-Bein) ----
+var float lastPH = na
+var float lastPL = na
+var int   phBar  = na
+var int   plBar  = na
+ph = ta.pivothigh(high, pivLen, pivLen)
+pl = ta.pivotlow(low, pivLen, pivLen)
+if not na(ph)
+    lastPH := ph
+    phBar  := bar_index - pivLen
+if not na(pl)
+    lastPL := pl
+    plBar  := bar_index - pivLen
+
+legUp = not na(phBar) and not na(plBar) and phBar > plBar and lastPH > lastPL
+legDn = not na(phBar) and not na(plBar) and plBar > phBar and lastPH > lastPL
+rng   = lastPH - lastPL
+gpLongTop  = lastPH - gpTopPct * rng
+gpLongBot  = lastPH - gpBotPct * rng
+gpShortBot = lastPL + gpTopPct * rng
+gpShortTop = lastPL + gpBotPct * rng
+
+// ---- Orderblocks (mit Merken der Impuls-Kerze fuer Mindestabstand und Alter) ----
+var float obBullHi = na
+var float obBullLo = na
+var float obBearHi = na
+var float obBearLo = na
+var int   obBullBar = na
+var int   obBearBar = na
+body = math.abs(close - open)
+bullImpulse = close > open and body >= impMult * atr and close > ta.highest(high, 5)[1]
+bearImpulse = close < open and body >= impMult * atr and close < ta.lowest(low, 5)[1]
+if bullImpulse
+    for i = 1 to obLookback
+        if close[i] < open[i]
+            obBullHi := high[i]
+            obBullLo := low[i]
+            obBullBar := bar_index
+            break
+if bearImpulse
+    for i = 1 to obLookback
+        if close[i] > open[i]
+            obBearHi := high[i]
+            obBearLo := low[i]
+            obBearBar := bar_index
+            break
+if not na(obBullLo) and close < obBullLo
+    obBullHi := na
+    obBullLo := na
+    obBullBar := na
+if not na(obBearHi) and close > obBearHi
+    obBearHi := na
+    obBearLo := na
+    obBearBar := na
+bullAgeOk = not na(obBullBar) and bar_index - obBullBar >= minGap and (obMaxAge == 0 or bar_index - obBullBar <= obMaxAge)
+bearAgeOk = not na(obBearBar) and bar_index - obBearBar >= minGap and (obMaxAge == 0 or bar_index - obBearBar <= obMaxAge)
+
+// ---- Signale: Kerze beruehrt Orderblock UND Golden Pocket, im Trend, mit Bestaetigungskerze ----
+longTouch  = not na(obBullHi) and bullAgeOk and low <= obBullHi and high >= obBullLo and low <= gpLongTop and high >= gpLongBot
+shortTouch = not na(obBearHi) and bearAgeOk and high >= obBearLo and low <= obBearHi and high >= gpShortBot and low <= gpShortTop
+
+weekKey = year * 100 + weekofyear
+var int lastTradeWeek = na
+weekOk = not oneWeekly or na(lastTradeWeek) or lastTradeWeek != weekKey
+var int lastLossL = na
+var int lastLossS = na
+coolOkL = coolBars == 0 or na(lastLossL) or bar_index - lastLossL >= coolBars
+coolOkS = coolBars == 0 or na(lastLossS) or bar_index - lastLossS >= coolBars
+
+longSl  = obBullLo - slBufATR * atr
+shortSl = obBearHi + slBufATR * atr
+longRisk  = close - longSl
+shortRisk = shortSl - close
+
+bodyOk   = math.abs(close - open) <= maxBodyPct * (high - low)
+// Einstieg erfolgt zum Ende der Signalkerze: deren Schlusszeit in deutscher Zeit entscheidet
+hrDE     = hour(time_close, "Europe/Berlin")
+inWin1   = winFrom != winTo and (winFrom < winTo ? (hrDE >= winFrom and hrDE < winTo) : (hrDE >= winFrom or hrDE < winTo))
+inWin2   = win2From != win2To and (win2From < win2To ? (hrDE >= win2From and hrDE < win2To) : (hrDE >= win2From or hrDE < win2To))
+timeOk   = not winOn or inWin1 or inWin2
+longSig  = trendUp and legUp and longTouch and bodyOk and htfLongOk and timeOk and coolOkL and close > open and longRisk >= minRiskATR * atr and longRisk <= maxRiskATR * atr
+shortSig = trendDn and legDn and shortTouch and bodyOk and htfShortOk and timeOk and coolOkS and close < open and shortRisk >= minRiskATR * atr and shortRisk <= maxRiskATR * atr
+
+// ---- Einstieg ----
+// Positionsgroesse: riskPct % vom Startkapital geteilt durch den Stopp-Abstand (exakt bei USD als Kurswaehrung, sonst naeherungsweise)
+var float pendEn = na
+var float pendSl = na
+var float pendTp = na
+var float beTp = na
+int newDir = 0
+flat = strategy.position_size == 0
+if flat and weekOk and longSig
+    qtyL = math.max(1, math.floor(strategy.initial_capital * riskPct / 100 / longRisk))
+    strategy.entry("Long", strategy.long, qty = qtyL)
+    strategy.exit("Long Exit", "Long", stop = longSl, limit = close + rr * longRisk)
+    pendEn := close
+    pendSl := longSl
+    pendTp := close + rr * longRisk
+    beTp := pendTp
+    newDir := 1
+    lastTradeWeek := weekKey
+if flat and weekOk and shortSig
+    qtyS = math.max(1, math.floor(strategy.initial_capital * riskPct / 100 / shortRisk))
+    strategy.entry("Short", strategy.short, qty = qtyS)
+    strategy.exit("Short Exit", "Short", stop = shortSl, limit = close - rr * shortRisk)
+    pendEn := close
+    pendSl := shortSl
+    pendTp := close - rr * shortRisk
+    beTp := pendTp
+    newDir := -1
+    lastTradeWeek := weekKey
+
+// ---- Break-even fuer den Strategy-Tester ----
+if beR > 0 and not na(pendSl)
+    if strategy.position_size > 0 and high >= strategy.position_avg_price + beR * math.abs(strategy.position_avg_price - pendSl)
+        strategy.exit("Long Exit", "Long", stop = strategy.position_avg_price, limit = beTp)
+    if strategy.position_size < 0 and low <= strategy.position_avg_price - beR * math.abs(strategy.position_avg_price - pendSl)
+        strategy.exit("Short Exit", "Short", stop = strategy.position_avg_price, limit = beTp)
+
+// ---- Trade einzeichnen + Ergebnis selbst berechnen ----
+// Eigene Mitfuehr-Logik: ab der Kerze nach dem Signal wird je Kerze geprueft, ob SL oder TP erreicht wurde.
+// Treffen beide in derselben Kerze zu, zaehlt der SL (wie im Backtest, vorsichtig).
+var line enLine = na
+var line slLine = na
+var line tpLine = na
+var box riskBox = na
+var box rewardBox = na
+var bool tradeActive = false
+var int   trDir  = 0
+var int   trBar  = na
+var float trEn   = na
+var float trSl   = na
+var float trTp   = na
+var float trRisk = na
+var bool  trBE   = false
+
+if tradeActive and bar_index > trBar
+    hitSl = trDir == 1 ? low <= trSl : high >= trSl
+    hitTp = trDir == 1 ? high >= trTp : low <= trTp
+    if hitSl or hitTp
+        isBE = hitSl and trBE
+        win  = hitTp and not hitSl
+        resR = hitSl ? (trBE ? 0.0 : -1.0) : rr
+        box.set_bgcolor(rewardBox, color.new(color.aqua, win ? 55 : 92))
+        box.set_bgcolor(riskBox, color.new(color.red, win or isBE ? 92 : 55))
+        line.set_width(win ? tpLine : slLine, lineW + 1)
+        label.new(bar_index, hitSl ? trSl : trTp, (isBE ? "BREAK-EVEN " : win ? "TAKE-PROFIT +" : "STOP-LOSS ") + str.tostring(resR, "#.0") + " R  (" + str.tostring(resR * riskPct / 100 * strategy.initial_capital, "#") + " USD)",
+             style = win ? label.style_label_down : label.style_label_up, color = isBE ? color.gray : win ? color.green : color.red, textcolor = color.white, size = size.small)
+        if hitSl and not trBE
+            if trDir == 1
+                lastLossL := bar_index
+            else
+                lastLossS := bar_index
+        tradeActive := false
+    else if beR > 0 and not trBE and (trDir == 1 ? high >= trEn + beR * trRisk : low <= trEn - beR * trRisk)
+        trBE := true
+        trSl := trEn
+
+if newDir != 0
+    isL = newDir == 1
+    xr = bar_index + boxW
+    riskBox   := box.new(bar_index, isL ? pendEn : pendSl, xr, isL ? pendSl : pendEn, border_color = na, bgcolor = color.new(color.red, showBoxes ? 82 : 100))
+    rewardBox := box.new(bar_index, isL ? pendTp : pendEn, xr, isL ? pendEn : pendTp, border_color = na, bgcolor = color.new(color.aqua, showBoxes ? 75 : 100))
+    enLine := line.new(bar_index, pendEn, xr, pendEn, color = color.gray, style = line.style_dashed, width = lineW)
+    slLine := line.new(bar_index, pendSl, xr, pendSl, color = color.red, width = lineW)
+    tpLine := line.new(bar_index, pendTp, xr, pendTp, color = color.green, width = lineW)
+    label.new(xr, pendEn, "Einstieg " + str.tostring(pendEn, format.mintick), style = label.style_label_left, color = color.gray, textcolor = color.white, size = size.small)
+    label.new(xr, pendSl, "SL " + str.tostring(pendSl, format.mintick), style = label.style_label_left, color = color.red, textcolor = color.white, size = size.small)
+    label.new(xr, pendTp, "TP " + str.tostring(pendTp, format.mintick), style = label.style_label_left, color = color.green, textcolor = color.white, size = size.small)
+    tradeActive := true
+    trDir  := newDir
+    trBar  := bar_index
+    trEn   := pendEn
+    trSl   := pendSl
+    trTp   := pendTp
+    trRisk := math.abs(pendEn - pendSl)
+    trBE   := false
+
+// ---- Darstellung ----
+plot(emaF, "EMA schnell", color = color.new(color.orange, 0))
+plot(emaS, "EMA langsam", color = color.new(color.blue, 0))
+plot(htfLen > 0 ? emaH : na, "Grosstrend (Tages-EMA)", color = color.new(color.purple, 0), linewidth = 2)
+plot(obBullLo, "Bull-OB unten", color = color.new(color.green, 60), style = plot.style_linebr)
+plot(obBullHi, "Bull-OB oben", color = color.new(color.green, 60), style = plot.style_linebr)
+plot(obBearLo, "Bear-OB unten", color = color.new(color.red, 60), style = plot.style_linebr)
+plot(obBearHi, "Bear-OB oben", color = color.new(color.red, 60), style = plot.style_linebr)
+plotshape(flat and weekOk and longSig, "Long", shape.triangleup, location.belowbar, color.green, size = size.small)
+plotshape(flat and weekOk and shortSig, "Short", shape.triangledown, location.abovebar, color.red, size = size.small)
+bgcolor(winOn and not timeOk ? color.new(color.gray, 94) : na, title = "Ausserhalb Handelsfenster")

@@ -318,3 +318,12 @@ Andere Varianten (Impuls 1,2 oder Pivot 8) waren schlechter (bis -53 R). Auf 15m
 Bester Markt in V4-Konfig (60 Tage, wenige Trades): NZDJPY +9,5 R (6 Trades), EURGBP +8,1 R (10), AUDCAD +5,2 R (3); schwach CHFJPY -5,4 R (14), NZDCHF -8,0 R (5).
 
 Code: `tradingview/ob_gp_15m_arbeitszeit.pine`.
+
+## 15. AUDUSD-Screenshots (Okt./Nov.), Fehlerkorrektur und V5 (16.12.2026)
+
+- **Fehler gefunden:** In V1–V4 konnte das Signal auf der Impulskerze selbst kommen (OB wird in derselben Kerze gesetzt und berührt). Mit Abstand ≥ 3 Kerzen: H1 28 Paare (V3-Regeln) +19,9 R → +33,2 R, DD 36 → 23; 15m DD 23 → 15.
+- **Screenshot-Trades** (Details in `neuer_chat_skript.md`, Abschnitt 6): Nov. 19.11. Short TP (Signal auf Impulskerze, 1,2 Pips vor SL), 24.11. Short SL (alter OB, SL 2 Pips unter EMA 200, Stop-Run, danach TP-Niveau). Okt. 13.10. Long SL (Impulskerze, SL auf EMA 50, wohl Rollover-Spitze um 23 Uhr, in Yahoo-Daten TP), 15.10. Short TP (Riesen-Impulskerze), 15./16.10. drei Shorts SL (Kurs schon 110 Pips gefallen, Seitwärtsband, SL direkt unter EMA 50, Mehrfach-Einstieg).
+- **Mustertest** (19 Merkmale, H1-Lern / H1-2026 / 15m): Stabil ist nur „17–21 Uhr meiden" (H1 −51,6 R). SL an EMA, kleiner Stopp, Riesen-Impuls, OB-Alter, Pause nach SL: nicht stabil.
+- **Deine Zeit:** Abends 17–22 Uhr ist das schlechteste Fenster (H1 −42,1 R). Nachts 22–08 Uhr: H1 +12,1 R, 15m +8,9 R, aber nur mit Automat/Alarm. Im Lern-Zeitraum 2024–2025 sind alle Nachtfenster ±0.
+- **Durchschnittskerze im Anstieg** (15m, 28 Paare): Impulskerze 16,3 Pips Körper (2,2 ATR), Anstieg ca. 6 Kerzen à 11,4 Pips Spanne, gesamt 32,8 Pips.
+- **V5:** Abstand 3 Kerzen, Handelsfenster 22–08 Uhr, 1 % Risiko pro Trade, eigene Ergebnis-Anzeige, optional OB-Alter, Pause nach SL, Break-even.
