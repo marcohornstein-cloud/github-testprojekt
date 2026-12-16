@@ -327,3 +327,15 @@ Code: `tradingview/ob_gp_15m_arbeitszeit.pine`.
 - **Deine Zeit:** Abends 17–22 Uhr ist das schlechteste Fenster (H1 −42,1 R). Nachts 22–08 Uhr: H1 +12,1 R, 15m +8,9 R, aber nur mit Automat/Alarm. Im Lern-Zeitraum 2024–2025 sind alle Nachtfenster ±0.
 - **Durchschnittskerze im Anstieg** (15m, 28 Paare): Impulskerze 16,3 Pips Körper (2,2 ATR), Anstieg ca. 6 Kerzen à 11,4 Pips Spanne, gesamt 32,8 Pips.
 - **V5:** Abstand 3 Kerzen, Handelsfenster 22–08 Uhr, 1 % Risiko pro Trade, eigene Ergebnis-Anzeige, optional OB-Alter, Pause nach SL, Break-even.
+
+## 16. Neuer Ansatz: jeden Tag die 15:30-Kerze (16.12.2026)
+
+- **Volumen-Ersatz** (mittlere 15-min-Spanne, Mo–Fr, 28 Paare, Mittel = 1,00): 14:30 Uhr 1,64 (US-Daten), **15:30 Uhr 1,45** (US-Börsenstart), 15:45/16:00 1,44, 16:45 1,43, 09:00 1,27. Die Spitze um 23:00 ist der Rollover (Spread), kein Volumen. Meistgehandeltes Paar: EUR/USD.
+- **Test 15:30-Kerze** (15m, 60 Tage, Kosten 1 Pip, Ausstieg spätestens 22:00):
+  - Ausbruch, SL andere Seite, CRV 2: 10 Majors −26,4 R (−0,04 pro Trade). Ohne Kosten +60,4 R. Die Kosten fressen den kleinen Vorteil.
+  - Pro Paar: EURUSD +4,8 R, GBPUSD +2,0, NZDUSD +11,5, USDCHF +4,6, USDJPY −22,6, AUDUSD −12,2, USDCAD −13,9.
+  - Mitlaufen −85,3 R, Gegenhandeln stark negativ. Trend- und Größenfilter helfen nur in einer Hälfte.
+  - Kreuzpaare (Yahoo-15m-Daten wirken unsauber) stark negativ.
+- **Gegenprobe H1-Kerze 15:00–16:00, 2,7 Jahre:** Ausbruch CRV 2 auf 10 Paaren −356 R. Nur GBPUSD (+46,1 / +9,9) und NZDUSD (+21,2 / +1,2) in beiden Zeiträumen positiv. EURUSD negativ.
+- **Andere Uhrzeiten** (Ausbruch CRV 2, 7 USD-Paare): 09:00 −41,6 R, 14:30 −63,4, 15:00 −129,6, **15:30 −25,9**, 16:00 −9,8. 15:30 gehört zu den besseren, positiv ist keine.
+- **Fazit:** kein belegter Vorteil. Am ehesten der Ausbruch der 15:30-Kerze mit CRV 2 auf GBPUSD. Code: `kerze_1530_taeglich.pine`.
