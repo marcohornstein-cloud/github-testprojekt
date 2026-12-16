@@ -84,3 +84,18 @@ Ergebnis: Es gibt **keine feste Uhrzeit**, zu der die guten Trades laufen. Einze
 | CRV 1:2 + Filter | 42 | 52 % | +19,1 | +0,46 |
 
 Ergebnis: Lockerere Regeln bringen mehr Trades, aber weniger Gewinn insgesamt. Strengere (2,0 ATR) bringen zu wenig Trades. Die aktuelle Einstellung (1,5 ATR, 0,618-0,65, CRV 1:3, Koerper-Filter) ist in diesem Test das Optimum. Es ist dieselbe Datenbasis, auf der ich sie gewaehlt habe, also nicht unabhaengig bestaetigt.
+
+## 7. H1 statt 15 Min (16.12.2026)
+
+Behauptung des Nutzers nach einigen Trades: Die Strategie laeuft im 1-Stunden-Chart am besten. Test mit den Python-Regeln, gleiche Parameter, Yahoo-H1-Daten 05.01.-16.12.2026.
+
+| Test | Trades | Treffer | Summe R |
+|------|--------|---------|---------|
+| H1, 1 Jahr, 8 Paare, ohne Filter | 125 | 23 % | -12,6 |
+| H1, 1 Jahr, 8 Paare, Koerper < 0,6 | 64 | 25 % | -1,7 |
+| H1, gleiche 60 Tage wie 15m-Test, 6 Paare, mit Filter | 13 | 31 % | +2,0 |
+| 15m, 60 Tage, 6 Paare, mit Filter | 41 | 51 % | +38,1 |
+
+Weitere Beobachtungen H1: erste Jahreshaelfte -8,4 R, zweite +6,8 R; Longs +9,8 R, Shorts -11,5 R; EURJPY +7,1 R (13 Trades), EURUSD/AUDUSD/USDCAD negativ. Der Koerper-Filter hilft auf H1 kaum.
+
+Urteil: In meinem Nachbau ist H1 **nicht** besser als 15 Min, eher Break-even. Das widerspricht dem Eindruck des Nutzers. Moegliche Gruende: nur wenige echte Trades, andere Kursdaten (FXCM statt Yahoo), mein Nachbau der Regeln weicht von der Pine-Version ab, andere Paare. Echte Klaerung: TradingView-Strategy-Tester auf H1 laufen lassen und die Zusammenfassung schicken.
