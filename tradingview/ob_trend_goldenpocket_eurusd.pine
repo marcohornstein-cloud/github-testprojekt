@@ -103,44 +103,71 @@ shortRisk = shortSl - close
 longSig  = trendUp and legUp and longTouch and close > open and longRisk > 0 and longRisk <= maxRiskATR * atr
 shortSig = trendDn and legDn and shortTouch and close < open and shortRisk > 0 and shortRisk <= maxRiskATR * atr
 
+var float pendEn = na
 var float pendSl = na
 var float pendTp = na
+int newDir = 0
 flat = strategy.position_size == 0
 if flat and weekOk and longSig
     strategy.entry("Long", strategy.long)
     strategy.exit("Long Exit", "Long", stop = longSl, limit = close + rr * longRisk)
+    pendEn := close
     pendSl := longSl
     pendTp := close + rr * longRisk
+    newDir := 1
     lastTradeWeek := weekKey
 if flat and weekOk and shortSig
     strategy.entry("Short", strategy.short)
     strategy.exit("Short Exit", "Short", stop = shortSl, limit = close - rr * shortRisk)
+    pendEn := close
     pendSl := shortSl
     pendTp := close - rr * shortRisk
+    newDir := -1
     lastTradeWeek := weekKey
 
-// ---- Trade einzeichnen: Risiko-Box (rot), Ziel-Box (gruen), Ergebnis-Label ----
+// ---- Trade einzeichnen: Linien mit Preisen fuer Einstieg, SL und TP (+ Risiko-/Ziel-Box) ----
+// Beim Signal werden die Linien angelegt, laufen bis zum Ende des Trades mit und bleiben danach im Chart.
+var line enLine = na
+var line slLine = na
+var line tpLine = na
+var label enLbl = na
+var label slLbl = na
+var label tpLbl = na
 var box riskBox = na
 var box rewardBox = na
+var bool tradeActive = false
 var int lastClosed = 0
-openNow   = strategy.opentrades > 0
 closedNow = strategy.closedtrades > lastClosed
-if (openNow or closedNow) and na(riskBox)
-    lastIdx = strategy.closedtrades - 1
-    entryP  = openNow ? strategy.opentrades.entry_price(0) : strategy.closedtrades.entry_price(lastIdx)
-    isLong  = (openNow ? strategy.opentrades.size(0) : strategy.closedtrades.size(lastIdx)) > 0
-    riskBox   := box.new(bar_index, isLong ? entryP : pendSl, bar_index, isLong ? pendSl : entryP, border_color = na, bgcolor = color.new(color.red, 80))
-    rewardBox := box.new(bar_index, isLong ? pendTp : entryP, bar_index, isLong ? entryP : pendTp, border_color = na, bgcolor = color.new(color.green, 80))
-if not na(riskBox)
+if newDir != 0
+    isL = newDir == 1
+    riskBox   := box.new(bar_index, isL ? pendEn : pendSl, bar_index, isL ? pendSl : pendEn, border_color = na, bgcolor = color.new(color.red, 85))
+    rewardBox := box.new(bar_index, isL ? pendTp : pendEn, bar_index, isL ? pendEn : pendTp, border_color = na, bgcolor = color.new(color.green, 85))
+    enLine := line.new(bar_index, pendEn, bar_index, pendEn, color = color.gray, style = line.style_dashed)
+    slLine := line.new(bar_index, pendSl, bar_index, pendSl, color = color.red, width = 2)
+    tpLine := line.new(bar_index, pendTp, bar_index, pendTp, color = color.green, width = 2)
+    enLbl := label.new(bar_index, pendEn, "Einstieg " + str.tostring(pendEn, format.mintick), style = label.style_label_left, color = color.gray, textcolor = color.white, size = size.small)
+    slLbl := label.new(bar_index, pendSl, "SL " + str.tostring(pendSl, format.mintick), style = label.style_label_left, color = color.red, textcolor = color.white, size = size.small)
+    tpLbl := label.new(bar_index, pendTp, "TP " + str.tostring(pendTp, format.mintick), style = label.style_label_left, color = color.green, textcolor = color.white, size = size.small)
+    tradeActive := true
+if tradeActive
     box.set_right(riskBox, bar_index)
     box.set_right(rewardBox, bar_index)
-if closedNow
+    line.set_x2(enLine, bar_index)
+    line.set_x2(slLine, bar_index)
+    line.set_x2(tpLine, bar_index)
+    label.set_x(enLbl, bar_index)
+    label.set_x(slLbl, bar_index)
+    label.set_x(tpLbl, bar_index)
+if closedNow and tradeActive
     idx = strategy.closedtrades - 1
     pnl = strategy.closedtrades.profit(idx)
     label.new(bar_index, strategy.closedtrades.exit_price(idx), (pnl > 0 ? "Take-Profit " : "Stop-Loss ") + str.tostring(pnl, "#.##"),
          style = pnl > 0 ? label.style_label_down : label.style_label_up, color = pnl > 0 ? color.green : color.red, textcolor = color.white, size = size.small)
-    riskBox := na
-    rewardBox := na
+    label.delete(enLbl)
+    label.delete(slLbl)
+    label.delete(tpLbl)
+    tradeActive := false
+if closedNow
     lastClosed := strategy.closedtrades
 
 // ---- Darstellung ----
