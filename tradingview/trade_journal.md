@@ -292,3 +292,29 @@ Basis: V3 und Varianten auf 20 Paaren, H1, 33 Monate, 1 % Risiko pro Trade (1 R 
 | V3, Impuls 1,2 ATR | 17,6 | +1,69 | -1,05 | 7 von 33 | -12,6 | 49,4 R | 5,9 % | ca. 292 % |
 
 Ergebnis: Die Strategie macht im Mittel rund 1-1,7 % pro Monat bei 1 % Risiko, der typische Monat liegt nahe 0. 10 % pro Monat im Schnitt wuerden 6-11 % Risiko pro Trade verlangen, der historische Drawdown waere dann 100-290 % des Kontos (Totalverlust). Ein Parameter-Satz, der im Backtest 10 % pro Monat schafft, waere angepasst, nicht belegt. Es wurde deshalb keine weitere Anpassung vorgenommen.
+
+## 14. V4: 15-Minuten-Einstieg, deutsche Zeit, Arbeitszeit-Sperre (16.12.2026)
+
+Annahme Arbeitszeit: Mo-Fr 08:00-17:00 deutsche Zeit (vom Nutzer nicht genauer genannt, als Input aenderbar). Zeiten = Einstiegszeit in Europe/Berlin (Sommer-/Winterzeit automatisch).
+
+**Volumen:** Yahoo liefert fuer Forex kein Volumen (alle Werte 0). Als Ersatz die mittlere 15m-Kerzenspanne pro deutscher Stunde (28 Paare, 60 Tage, Durchschnitt = 1,00): Spitze 14-17 Uhr (1,30-1,35), danach 09 Uhr (1,20), 08-10 und 13 Uhr ueber 1,0, Tief 19-22 Uhr (0,72-0,83). Die 23-Uhr-Spitze (1,49) ist der taegliche Rollover (duenne Liquiditaet, weite Spreads), kein echtes Volumen. Meistgehandeltes Paar: EUR/USD laut BIS-Erhebung 2022.
+
+**H1, 2,7 Jahre, 28 Paare, Grosstrend + Min-Stopp, ohne Zeitsperre:** 613 Trades, 24 % Treffer, -43,7 R, 18,6 Trades/Monat. Nach Einstiegsstunde (deutsche Zeit): 00-02 +9,9 R, 05-08 +10,1 R, 08-10 +22,0 R; 10-14 -16,9 R, 14-17 -26,5 R, 17-20 -29,6 R, 20-24 -15,2 R. Schlechteste Einzelstunden 15 Uhr (-53 R) und 17 Uhr (-33 R). Arbeitszeit 08-17: Trades in der Arbeitszeit -21,3 R (296), ausserhalb -22,4 R (317). Die Sperre kostet erwartungsgemaess nichts, halbiert aber die Trade-Zahl. Die 17-24-Uhr-Abendstunden sind negativ, 00-10 Uhr ist die beste Zone.
+
+**15m, 28 Paare, 60 Tage (nur ca. 1,9 Monate!), H1-EMA4800-Trend, Impuls 1,5 ATR, Pivot 5:**
+
+| Szenario | Trades | Treffer | Summe R | Trades/Monat | Drawdown |
+|----------|--------|---------|---------|--------------|----------|
+| kein Zeitfilter | 187 | 31 % | +23,6 | 98 | 23,5 R |
+| **Arbeitszeit 08-17 gesperrt (V4)** | 115 | 26 % | -9,6 | 60 | 19,4 R |
+| nur 00-08 Uhr | 70 | 29 % | +1,3 | 37 | 14,1 R |
+| nur 00-10 Uhr | 92 | 29 % | +3,5 | 48 | 19,9 R |
+| 00-10 Uhr + Min-Stopp 1,24 | 78 | 28 % | +0,4 | 41 | 22,3 R |
+
+Andere Varianten (Impuls 1,2 oder Pivot 8) waren schlechter (bis -53 R). Auf 15m liegen die Gewinne in diesen 60 Tagen in der Arbeitszeit (+33 R), auf H1 in 2,7 Jahren nicht. Ein Zeitraum von 2 Monaten ist zu kurz, die Aussagen widersprechen sich, also ist nichts belegt.
+
+**20 Trades im Monat:** Ueber 28 Paare ca. 60 Trades im Monat, ca. 2,2 pro Paar. 20 Trades im Monat brauchen also ca. 9-10 Paare. Die 10 Standardpaare allein: 30 Trades im Monat, +8,1 R in den 60 Tagen.
+
+Bester Markt in V4-Konfig (60 Tage, wenige Trades): NZDJPY +9,5 R (6 Trades), EURGBP +8,1 R (10), AUDCAD +5,2 R (3); schwach CHFJPY -5,4 R (14), NZDCHF -8,0 R (5).
+
+Code: `tradingview/ob_gp_15m_arbeitszeit.pine`.
