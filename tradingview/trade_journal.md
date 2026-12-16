@@ -139,3 +139,23 @@ Paare: EURUSD, GBPUSD, USDJPY, USDCHF, AUDUSD, USDCAD, NZDUSD, EURGBP, EURJPY, G
 
 Summe: 30 Trades, 10 Treffer (33 %), +7,03 R = +7,0 % auf 10.000 EUR. Ueber das ganze Jahr (79 Trades, 10 Paare): 23 % Treffer, -11,4 R = -11,4 %. Die letzten 30 sind also besser als das Jahr, EURJPY (+5,7 R) und GBPJPY (+3,8 R) tragen sie.
 Trade 30 (EURGBP 16.12.) schliesst in derselben Stunde wie der Einstieg, das ist die letzte, noch laufende Kerze der Daten und nicht belastbar.
+
+## 9. Ergebnis pro Markt, letzte 30 Trades, H1 (16.12.2026)
+
+Yahoo-H1-Daten ca. Maerz 2024 bis 16.12.2026, 1 R = 1 % von 10.000 EUR, ohne Zinseszins, 1 Pip Kosten.
+
+| Markt | Mit Filter (aktuelle Strategie) | Ohne Filter |
+|-------|--------------------------------|-------------|
+| EURUSD | 18 Trades, -7,6 % | 30 Trades, -7,8 % |
+| GBPUSD | 17 Trades, -6,4 % | 30 Trades, -15,7 % |
+| USDJPY | 29 Trades, +0,1 % | 30 Trades, +11,2 % |
+| USDCHF | 26 Trades, -15,8 % | 30 Trades, -27,9 % |
+| AUDUSD | 21 Trades, -3,4 % | 30 Trades, +5,8 % |
+| USDCAD | 30 Trades, -15,1 % | 30 Trades, -11,6 % |
+| NZDUSD | 28 Trades, -9,2 % | 30 Trades, -0,2 % |
+| EURGBP | 24 Trades, -1,7 % | 30 Trades, +0,2 % |
+| EURJPY | 28 Trades, -0,7 % | 30 Trades, -10,7 % |
+| GBPJPY | 21 Trades, +2,7 % | 30 Trades, -6,4 % |
+| Summe | 242 Trades, -57,0 % (Schnitt -5,7 %) | 300 Trades, -63,0 % (Schnitt -6,3 %) |
+
+Mit Filter haben nicht alle Paare 30 Trades im Datensatz (17-30). Die Trefferquote liegt bei 12-29 %, Break-even bei CRV 1:3 waere 25 %.
