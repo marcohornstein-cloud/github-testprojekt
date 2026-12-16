@@ -27,6 +27,8 @@ atrLen      = input.int(14,     "ATR Laenge", minval = 1)
 slBufATR    = input.float(0.25, "SL-Puffer (x ATR)", step = 0.05)
 maxRiskATR  = input.float(4.0,  "Max. Risiko (x ATR), sonst kein Trade", step = 0.5)
 oneWeekly   = input.bool(true,  "Max. 1 Trade pro Woche (wie im Video)")
+lineW       = input.int(1,      "Linienbreite SL/TP/Einstieg", minval = 1, maxval = 4)
+showBoxes   = input.bool(false, "Risiko-/Ziel-Boxen anzeigen")
 
 // ---- Basis ----
 atr    = ta.atr(atrLen)
@@ -140,11 +142,11 @@ var int lastClosed = 0
 closedNow = strategy.closedtrades > lastClosed
 if newDir != 0
     isL = newDir == 1
-    riskBox   := box.new(bar_index, isL ? pendEn : pendSl, bar_index, isL ? pendSl : pendEn, border_color = na, bgcolor = color.new(color.red, 85))
-    rewardBox := box.new(bar_index, isL ? pendTp : pendEn, bar_index, isL ? pendEn : pendTp, border_color = na, bgcolor = color.new(color.green, 85))
-    enLine := line.new(bar_index, pendEn, bar_index, pendEn, color = color.gray, style = line.style_dashed)
-    slLine := line.new(bar_index, pendSl, bar_index, pendSl, color = color.red, width = 2)
-    tpLine := line.new(bar_index, pendTp, bar_index, pendTp, color = color.green, width = 2)
+    riskBox   := box.new(bar_index, isL ? pendEn : pendSl, bar_index, isL ? pendSl : pendEn, border_color = na, bgcolor = color.new(color.red, showBoxes ? 85 : 100))
+    rewardBox := box.new(bar_index, isL ? pendTp : pendEn, bar_index, isL ? pendEn : pendTp, border_color = na, bgcolor = color.new(color.green, showBoxes ? 85 : 100))
+    enLine := line.new(bar_index, pendEn, bar_index, pendEn, color = color.gray, style = line.style_dashed, width = lineW)
+    slLine := line.new(bar_index, pendSl, bar_index, pendSl, color = color.red, width = lineW)
+    tpLine := line.new(bar_index, pendTp, bar_index, pendTp, color = color.green, width = lineW)
     enLbl := label.new(bar_index, pendEn, "Einstieg " + str.tostring(pendEn, format.mintick), style = label.style_label_left, color = color.gray, textcolor = color.white, size = size.small)
     slLbl := label.new(bar_index, pendSl, "SL " + str.tostring(pendSl, format.mintick), style = label.style_label_left, color = color.red, textcolor = color.white, size = size.small)
     tpLbl := label.new(bar_index, pendTp, "TP " + str.tostring(pendTp, format.mintick), style = label.style_label_left, color = color.green, textcolor = color.white, size = size.small)
@@ -163,11 +165,11 @@ if closedNow and tradeActive
     pnl = strategy.closedtrades.profit(idx)
     win = pnl > 0
     // Ergebnis-Box kraeftig einfaerben, die andere Box verblassen lassen
-    box.set_bgcolor(win ? rewardBox : riskBox, color.new(win ? color.green : color.red, 55))
-    box.set_bgcolor(win ? riskBox : rewardBox, color.new(win ? color.red : color.green, 95))
-    line.set_width(win ? tpLine : slLine, 3)
+    box.set_bgcolor(win ? rewardBox : riskBox, color.new(win ? color.green : color.red, showBoxes ? 55 : 100))
+    box.set_bgcolor(win ? riskBox : rewardBox, color.new(win ? color.red : color.green, showBoxes ? 95 : 100))
+    line.set_width(win ? tpLine : slLine, lineW + 1)
     label.new(bar_index, strategy.closedtrades.exit_price(idx), (win ? "TAKE-PROFIT +" : "STOP-LOSS ") + str.tostring(pnl, "#.##") + " USD",
-         style = win ? label.style_label_down : label.style_label_up, color = win ? color.green : color.red, textcolor = color.white, size = size.normal)
+         style = win ? label.style_label_down : label.style_label_up, color = win ? color.green : color.red, textcolor = color.white, size = size.small)
     tradeActive := false
 if closedNow
     lastClosed := strategy.closedtrades
