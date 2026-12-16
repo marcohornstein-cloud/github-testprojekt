@@ -99,3 +99,43 @@ Behauptung des Nutzers nach einigen Trades: Die Strategie laeuft im 1-Stunden-Ch
 Weitere Beobachtungen H1: erste Jahreshaelfte -8,4 R, zweite +6,8 R; Longs +9,8 R, Shorts -11,5 R; EURJPY +7,1 R (13 Trades), EURUSD/AUDUSD/USDCAD negativ. Der Koerper-Filter hilft auf H1 kaum.
 
 Urteil: In meinem Nachbau ist H1 **nicht** besser als 15 Min, eher Break-even. Das widerspricht dem Eindruck des Nutzers. Moegliche Gruende: nur wenige echte Trades, andere Kursdaten (FXCM statt Yahoo), mein Nachbau der Regeln weicht von der Pine-Version ab, andere Paare. Echte Klaerung: TradingView-Strategy-Tester auf H1 laufen lassen und die Zusammenfassung schicken.
+
+## 8. Letzte 30 Trades, 10 Forex-Paare, H1 (16.12.2026)
+
+Paare: EURUSD, GBPUSD, USDJPY, USDCHF, AUDUSD, USDCAD, NZDUSD, EURGBP, EURJPY, GBPJPY. Aktuelle Regeln (Koerper-Filter 0,6, CRV 1:3), Yahoo-H1-Daten, Zeiten UTC, nach Ausstieg sortiert, 1 Pip Kosten (JPY-Paare ab hier korrekt mit 0,01 gerechnet). 1 R = 1 % von 10.000 EUR = 100 EUR, ohne Zinseszins.
+
+| # | Paar | Seite | Einstieg | Preis | SL | TP | Ausstieg | Ergebnis | R |
+|---|------|-------|----------|-------|----|----|----------|----------|---|
+| 1 | USDCHF | Long | 08.09. 17:00 | 0.80923 | 0.80813 | 0.81260 | 08.09. 21:00 | SL | -1.09 |
+| 2 | USDJPY | Short | 14.09. 05:00 | 154.020 | 154.155 | 153.620 | 14.09. 06:00 | SL | -1.07 |
+| 3 | EURJPY | Long | 18.09. 17:00 | 179.917 | 179.636 | 180.772 | 21.09. 12:00 | TP | +3.01 |
+| 4 | USDJPY | Long | 18.09. 19:00 | 156.679 | 156.403 | 157.494 | 21.09. 14:00 | TP | +2.92 |
+| 5 | AUDUSD | Short | 22.09. 05:00 | 0.71230 | 0.71288 | 0.71099 | 22.09. 07:00 | TP | +2.12 |
+| 6 | EURJPY | Long | 23.09. 07:00 | 180.154 | 179.702 | 181.511 | 24.09. 00:00 | SL | -1.02 |
+| 7 | GBPJPY | Long | 23.09. 07:00 | 210.009 | 209.221 | 212.373 | 24.09. 00:00 | SL | -1.01 |
+| 8 | EURJPY | Long | 25.09. 08:00 | 180.064 | 179.632 | 181.375 | 25.09. 09:00 | SL | -1.02 |
+| 9 | GBPJPY | Short | 28.09. 03:00 | 208.819 | 209.158 | 207.822 | 28.09. 08:00 | TP | +2.91 |
+| 10 | GBPUSD | Short | 05.10. 10:00 | 1.32268 | 1.32529 | 1.31548 | 06.10. 11:00 | SL | -1.04 |
+| 11 | NZDUSD | Short | 12.10. 02:00 | 0.56155 | 0.56199 | 0.56021 | 12.10. 08:00 | TP | +2.77 |
+| 12 | EURUSD | Short | 15.10. 01:00 | 1.12007 | 1.12041 | 1.11805 | 15.10. 01:00 | SL | -1.29 |
+| 13 | EURGBP | Short | 19.10. 22:00 | 0.84246 | 0.84293 | 0.84096 | 20.10. 06:00 | TP | +2.96 |
+| 14 | USDJPY | Long | 06.10. 02:00 | 157.894 | 157.383 | 159.410 | 22.10. 05:00 | SL | -1.02 |
+| 15 | USDCAD | Short | 23.10. 18:00 | 1.39991 | 1.40123 | 1.39471 | 23.10. 20:00 | SL | -1.08 |
+| 16 | USDJPY | Short | 23.10. 18:00 | 156.876 | 157.030 | 156.442 | 26.10. 00:00 | SL | -1.06 |
+| 17 | USDCAD | Short | 23.10. 21:00 | 1.40040 | 1.40122 | 1.39715 | 26.10. 00:00 | SL | -1.12 |
+| 18 | USDCAD | Short | 26.10. 03:00 | 1.40032 | 1.40117 | 1.39769 | 26.10. 06:00 | SL | -1.12 |
+| 19 | GBPUSD | Long | 23.10. 10:00 | 1.33801 | 1.33533 | 1.34617 | 26.10. 08:00 | SL | -1.04 |
+| 20 | USDJPY | Short | 30.10. 17:00 | 157.413 | 157.920 | 155.919 | 02.11. 02:00 | SL | -1.02 |
+| 21 | EURJPY | Short | 29.10. 22:00 | 176.218 | 176.856 | 174.080 | 02.11. 08:00 | SL | -1.02 |
+| 22 | GBPJPY | Long | 30.10. 16:00 | 210.951 | 210.020 | 213.705 | 04.11. 09:00 | TP | +2.95 |
+| 23 | GBPJPY | Long | 06.11. 10:00 | 211.934 | 211.531 | 213.032 | 06.11. 13:00 | SL | -1.02 |
+| 24 | GBPUSD | Short | 12.11. 09:00 | 1.32712 | 1.32837 | 1.32332 | 12.11. 15:00 | TP | +2.98 |
+| 25 | EURJPY | Short | 13.11. 07:00 | 176.834 | 177.179 | 175.766 | 16.11. 05:00 | TP | +3.06 |
+| 26 | USDCHF | Short | 26.11. 11:00 | 0.83312 | 0.83511 | 0.82710 | 27.11. 01:00 | SL | -1.05 |
+| 27 | USDJPY | Short | 26.11. 04:00 | 159.154 | 159.423 | 158.340 | 27.11. 08:00 | SL | -1.04 |
+| 28 | USDCHF | Short | 27.11. 06:00 | 0.83404 | 0.83504 | 0.83091 | 27.11. 08:00 | SL | -1.10 |
+| 29 | EURJPY | Short | 25.11. 23:00 | 174.609 | 175.003 | 173.536 | 30.11. 16:00 | TP | +2.70 |
+| 30 | EURGBP | Long | 16.12. 16:00 | 0.83855 | 0.83757 | 0.84149 | 16.12. 16:00 | SL | -1.10 |
+
+Summe: 30 Trades, 10 Treffer (33 %), +7,03 R = +7,0 % auf 10.000 EUR. Ueber das ganze Jahr (79 Trades, 10 Paare): 23 % Treffer, -11,4 R = -11,4 %. Die letzten 30 sind also besser als das Jahr, EURJPY (+5,7 R) und GBPJPY (+3,8 R) tragen sie.
+Trade 30 (EURGBP 16.12.) schliesst in derselben Stunde wie der Einstieg, das ist die letzte, noch laufende Kerze der Daten und nicht belastbar.
