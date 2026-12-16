@@ -1,0 +1,124 @@
+//@version=6
+// Orderblock + Trend + Golden Pocket (5-Min, EUR/USD)
+// Nachbau der Strategie aus dem TikTok-Video von @trades.mika:
+//   - 5-Minuten-Chart
+//   - Setup mit Orderblock + Trend + Golden Pocket (Fib 0.618 - 0.65) gleichzeitig
+//   - 0,2 Lots (= 20.000 Einheiten EUR/USD)
+//   - Stop-Loss / Take-Profit im Verhaeltnis 1:3 (CRV)
+//   - ca. 1 Trade pro Woche
+// Die Regeln fuer "Orderblock" und "Trend" sind im Video nicht definiert - die
+// Definitionen unten sind meine Interpretation und ueber die Inputs anpassbar.
+strategy("OB + Trend + Golden Pocket (EURUSD 5m)", overlay = true,
+     initial_capital = 10000, currency = currency.USD,
+     default_qty_type = strategy.fixed, default_qty_value = 20000,
+     pyramiding = 0, commission_type = strategy.commission.cash_per_order,
+     commission_value = 0.5, slippage = 5)
+
+// ---- Inputs ----
+rr          = input.float(3.0,  "CRV (Reward : Risk)", minval = 0.5, step = 0.5)
+emaFastLen  = input.int(50,     "Trend: EMA schnell", minval = 2)
+emaSlowLen  = input.int(200,    "Trend: EMA langsam", minval = 2)
+pivLen      = input.int(5,      "Swing-Pivot Laenge", minval = 2)
+gpTopPct    = input.float(0.618, "Golden Pocket von", step = 0.001)
+gpBotPct    = input.float(0.65,  "Golden Pocket bis", step = 0.001)
+impMult     = input.float(1.5,  "Impuls-Kerze: Koerper >= x ATR", step = 0.1)
+obLookback  = input.int(10,     "Orderblock: Rueckblick (Kerzen)", minval = 2)
+atrLen      = input.int(14,     "ATR Laenge", minval = 1)
+slBufATR    = input.float(0.25, "SL-Puffer (x ATR)", step = 0.05)
+maxRiskATR  = input.float(4.0,  "Max. Risiko (x ATR), sonst kein Trade", step = 0.5)
+oneWeekly   = input.bool(true,  "Max. 1 Trade pro Woche (wie im Video)")
+
+// ---- Basis ----
+atr    = ta.atr(atrLen)
+emaF   = ta.ema(close, emaFastLen)
+emaS   = ta.ema(close, emaSlowLen)
+trendUp = emaF > emaS and close > emaS
+trendDn = emaF < emaS and close < emaS
+
+// ---- Swings (fuer Fibonacci-Bein) ----
+var float lastPH = na
+var float lastPL = na
+var int   phBar  = na
+var int   plBar  = na
+ph = ta.pivothigh(high, pivLen, pivLen)
+pl = ta.pivotlow(low, pivLen, pivLen)
+if not na(ph)
+    lastPH := ph
+    phBar  := bar_index - pivLen
+if not na(pl)
+    lastPL := pl
+    plBar  := bar_index - pivLen
+
+legUp = not na(phBar) and not na(plBar) and phBar > plBar and lastPH > lastPL
+legDn = not na(phBar) and not na(plBar) and plBar > phBar and lastPH > lastPL
+rng   = lastPH - lastPL
+// Long: Rueckzug von PH nach unten; Short: Rueckzug von PL nach oben
+gpLongTop = lastPH - gpTopPct * rng
+gpLongBot = lastPH - gpBotPct * rng
+gpShortBot = lastPL + gpTopPct * rng
+gpShortTop = lastPL + gpBotPct * rng
+
+// ---- Orderblocks ----
+// Bullisch: letzte bearische Kerze vor einem bullischen Impuls, der ein Hoch bricht.
+// Baerisch: umgekehrt. Ungueltig, sobald eine Kerze die Zone schliessend durchbricht.
+var float obBullHi = na
+var float obBullLo = na
+var float obBearHi = na
+var float obBearLo = na
+body = math.abs(close - open)
+bullImpulse = close > open and body >= impMult * atr and close > ta.highest(high, 5)[1]
+bearImpulse = close < open and body >= impMult * atr and close < ta.lowest(low, 5)[1]
+if bullImpulse
+    for i = 1 to obLookback
+        if close[i] < open[i]
+            obBullHi := high[i]
+            obBullLo := low[i]
+            break
+if bearImpulse
+    for i = 1 to obLookback
+        if close[i] > open[i]
+            obBearHi := high[i]
+            obBearLo := low[i]
+            break
+if not na(obBullLo) and close < obBullLo
+    obBullHi := na
+    obBullLo := na
+if not na(obBearHi) and close > obBearHi
+    obBearHi := na
+    obBearLo := na
+
+// ---- Signale: Kerze beruehrt Orderblock UND Golden Pocket, im Trend, mit Bestaetigungskerze ----
+longTouch  = not na(obBullHi) and low <= obBullHi and high >= obBullLo and low <= gpLongTop and high >= gpLongBot
+shortTouch = not na(obBearHi) and high >= obBearLo and low <= obBearHi and high >= gpShortBot and low <= gpShortTop
+
+weekKey = year * 100 + weekofyear
+var int lastTradeWeek = na
+weekOk = not oneWeekly or na(lastTradeWeek) or lastTradeWeek != weekKey
+
+longSl  = obBullLo - slBufATR * atr
+shortSl = obBearHi + slBufATR * atr
+longRisk  = close - longSl
+shortRisk = shortSl - close
+
+longSig  = trendUp and legUp and longTouch and close > open and longRisk > 0 and longRisk <= maxRiskATR * atr
+shortSig = trendDn and legDn and shortTouch and close < open and shortRisk > 0 and shortRisk <= maxRiskATR * atr
+
+flat = strategy.position_size == 0
+if flat and weekOk and longSig
+    strategy.entry("Long", strategy.long)
+    strategy.exit("Long Exit", "Long", stop = longSl, limit = close + rr * longRisk)
+    lastTradeWeek := weekKey
+if flat and weekOk and shortSig
+    strategy.entry("Short", strategy.short)
+    strategy.exit("Short Exit", "Short", stop = shortSl, limit = close - rr * shortRisk)
+    lastTradeWeek := weekKey
+
+// ---- Darstellung ----
+plot(emaF, "EMA schnell", color = color.new(color.orange, 0))
+plot(emaS, "EMA langsam", color = color.new(color.blue, 0))
+plot(obBullLo, "Bull-OB unten", color = color.new(color.green, 60), style = plot.style_linebr)
+plot(obBullHi, "Bull-OB oben", color = color.new(color.green, 60), style = plot.style_linebr)
+plot(obBearLo, "Bear-OB unten", color = color.new(color.red, 60), style = plot.style_linebr)
+plot(obBearHi, "Bear-OB oben", color = color.new(color.red, 60), style = plot.style_linebr)
+plotshape(flat and weekOk and longSig, "Long", shape.triangleup, location.belowbar, color.green, size = size.small)
+plotshape(flat and weekOk and shortSig, "Short", shape.triangledown, location.abovebar, color.red, size = size.small)
