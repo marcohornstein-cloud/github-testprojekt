@@ -12,7 +12,7 @@ strategy("OB + Trend + Golden Pocket (EURUSD 5m)", overlay = true,
      initial_capital = 10000, currency = currency.USD,
      default_qty_type = strategy.fixed, default_qty_value = 20000,
      pyramiding = 0, commission_type = strategy.commission.cash_per_order,
-     commission_value = 0.5, slippage = 5)
+     commission_value = 0.5, slippage = 5, max_boxes_count = 500, max_labels_count = 500)
 
 // ---- Inputs ----
 rr          = input.float(3.0,  "CRV (Reward : Risk)", minval = 0.5, step = 0.5)
@@ -103,15 +103,45 @@ shortRisk = shortSl - close
 longSig  = trendUp and legUp and longTouch and close > open and longRisk > 0 and longRisk <= maxRiskATR * atr
 shortSig = trendDn and legDn and shortTouch and close < open and shortRisk > 0 and shortRisk <= maxRiskATR * atr
 
+var float pendSl = na
+var float pendTp = na
 flat = strategy.position_size == 0
 if flat and weekOk and longSig
     strategy.entry("Long", strategy.long)
     strategy.exit("Long Exit", "Long", stop = longSl, limit = close + rr * longRisk)
+    pendSl := longSl
+    pendTp := close + rr * longRisk
     lastTradeWeek := weekKey
 if flat and weekOk and shortSig
     strategy.entry("Short", strategy.short)
     strategy.exit("Short Exit", "Short", stop = shortSl, limit = close - rr * shortRisk)
+    pendSl := shortSl
+    pendTp := close - rr * shortRisk
     lastTradeWeek := weekKey
+
+// ---- Trade einzeichnen: Risiko-Box (rot), Ziel-Box (gruen), Ergebnis-Label ----
+var box riskBox = na
+var box rewardBox = na
+var int lastClosed = 0
+openNow   = strategy.opentrades > 0
+closedNow = strategy.closedtrades > lastClosed
+if (openNow or closedNow) and na(riskBox)
+    lastIdx = strategy.closedtrades - 1
+    entryP  = openNow ? strategy.opentrades.entry_price(0) : strategy.closedtrades.entry_price(lastIdx)
+    isLong  = (openNow ? strategy.opentrades.size(0) : strategy.closedtrades.size(lastIdx)) > 0
+    riskBox   := box.new(bar_index, isLong ? entryP : pendSl, bar_index, isLong ? pendSl : entryP, border_color = na, bgcolor = color.new(color.red, 80))
+    rewardBox := box.new(bar_index, isLong ? pendTp : entryP, bar_index, isLong ? entryP : pendTp, border_color = na, bgcolor = color.new(color.green, 80))
+if not na(riskBox)
+    box.set_right(riskBox, bar_index)
+    box.set_right(rewardBox, bar_index)
+if closedNow
+    idx = strategy.closedtrades - 1
+    pnl = strategy.closedtrades.profit(idx)
+    label.new(bar_index, strategy.closedtrades.exit_price(idx), (pnl > 0 ? "Take-Profit " : "Stop-Loss ") + str.tostring(pnl, "#.##"),
+         style = pnl > 0 ? label.style_label_down : label.style_label_up, color = pnl > 0 ? color.green : color.red, textcolor = color.white, size = size.small)
+    riskBox := na
+    rewardBox := na
+    lastClosed := strategy.closedtrades
 
 // ---- Darstellung ----
 plot(emaF, "EMA schnell", color = color.new(color.orange, 0))
