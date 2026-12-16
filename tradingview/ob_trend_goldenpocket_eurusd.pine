@@ -1,6 +1,7 @@
 //@version=6
 // Orderblock + Trend + Golden Pocket (Journal-Version, H1)
-// Neu: Grosstrend-Filter (htfLen). Der Koerper-Filter ist standardmaessig aus, auf 15m war 0.6 gut, auf H1 nicht (siehe trade_journal.md)
+// V3 (5 Durchgaenge, siehe trade_journal.md Abschnitt 11): Grosstrend-Filter (htfLen), Zeitsperre 12-20 UTC, Min-Stopp 1,25 ATR.
+// Vorher: Grosstrend-Filter (htfLen). Der Koerper-Filter ist standardmaessig aus, auf 15m war 0.6 gut, auf H1 nicht (siehe trade_journal.md)
 // Nachbau der Strategie aus dem TikTok-Video von @trades.mika:
 //   - 5-Minuten-Chart
 //   - Setup mit Orderblock + Trend + Golden Pocket (Fib 0.618 - 0.65) gleichzeitig
@@ -9,7 +10,7 @@
 //   - ca. 1 Trade pro Woche
 // Die Regeln fuer "Orderblock" und "Trend" sind im Video nicht definiert - die
 // Definitionen unten sind meine Interpretation und ueber die Inputs anpassbar.
-strategy("OB + Trend + Golden Pocket (H1, Grosstrend-Filter)", overlay = true,
+strategy("OB + Trend + Golden Pocket (H1, V3: Grosstrend + Zeitsperre + Min-Stopp)", overlay = true,
      initial_capital = 10000, currency = currency.USD,
      default_qty_type = strategy.fixed, default_qty_value = 20000,
      pyramiding = 0, commission_type = strategy.commission.cash_per_order,
@@ -29,6 +30,9 @@ slBufATR    = input.float(0.25, "SL-Puffer (x ATR)", step = 0.05)
 maxRiskATR  = input.float(4.0,  "Max. Risiko (x ATR), sonst kein Trade", step = 0.5)
 maxBodyPct  = input.float(1.0,  "Signalkerze: Koerper max. x der Kerzenspanne (1.0 = Filter aus; 15m: 0.6)", minval = 0.1, maxval = 1.0, step = 0.05)
 htfLen      = input.int(4800,   "Uebergeordneter Trend: EMA-Laenge in Kerzen (0 = aus; H1: 4800 = ca. Tages-EMA200)", minval = 0)
+blockFrom   = input.int(12,    "Keine neuen Trades ab Stunde (UTC)", minval = 0, maxval = 23)
+blockTo     = input.int(20,    "... bis vor Stunde (UTC), gleich wie oben = Sperre aus", minval = 0, maxval = 24)
+minRiskATR  = input.float(1.25, "Min. Stopp-Abstand (x ATR), kleinere Stopps werden nicht gehandelt", minval = 0.0, step = 0.05)
 oneWeekly   = input.bool(false, "Max. 1 Trade pro Woche (Video: an; Journal-Test: aus)")
 lineW       = input.int(1,      "Linienbreite SL/TP/Einstieg", minval = 1, maxval = 4)
 showBoxes   = input.bool(true,  "Risiko-/Ziel-Boxen anzeigen")
@@ -111,8 +115,10 @@ longRisk  = close - longSl
 shortRisk = shortSl - close
 
 bodyOk   = math.abs(close - open) <= maxBodyPct * (high - low)
-longSig  = trendUp and legUp and longTouch and bodyOk and htfLongOk and close > open and longRisk > 0 and longRisk <= maxRiskATR * atr
-shortSig = trendDn and legDn and shortTouch and bodyOk and htfShortOk and close < open and shortRisk > 0 and shortRisk <= maxRiskATR * atr
+hr       = hour(time, "UTC")
+timeOk   = blockFrom == blockTo or not (hr >= blockFrom and hr < blockTo)
+longSig  = trendUp and legUp and longTouch and bodyOk and htfLongOk and timeOk and close > open and longRisk >= minRiskATR * atr and longRisk <= maxRiskATR * atr
+shortSig = trendDn and legDn and shortTouch and bodyOk and htfShortOk and timeOk and close < open and shortRisk >= minRiskATR * atr and shortRisk <= maxRiskATR * atr
 
 var float pendEn = na
 var float pendSl = na

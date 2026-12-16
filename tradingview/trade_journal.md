@@ -189,3 +189,62 @@ Daten: H1, ca. Maerz 2024 bis 16.12.2026, 10 Paare, ohne Filter 496 Trades.
 Letzte 30 Trades pro Markt mit neuer Einstellung (EMA 4800): EURUSD -4,8 %, GBPUSD -15,9 %, USDJPY +5,4 %, USDCHF -12,3 %, AUDUSD -9,3 %, USDCAD -0,9 %, NZDUSD +17,4 %, EURGBP +4,3 %, EURJPY +5,3 %, GBPJPY -2,1 %. Schnitt -1,3 % (vorher -6,3 %).
 
 **Urteil:** Der Grosstrend-Filter halbiert bis viertelt die Verluste ueber alle Varianten, macht die Strategie auf H1 aber nicht profitabel (Break-even, in der 2. Haelfte weiter negativ). Der Koerper-Filter von 15m ist auf H1 schaedlich. Kein Beleg fuer einen echten Vorteil.
+
+## 11. Fuenf Durchgaenge: Analyse, Anpassung, Neutest (16.12.2026)
+
+Vorgehen: Daten H1, 10 Paare, ca. Maerz 2024 bis 16.12.2026. Muster werden nur auf dem **Train-Teil (bis 31.12.2025)** gesucht, eine Aenderung wird nur uebernommen, wenn der **Holdout (2026)** nicht schlechter wird. 1 R = 1 % von 10.000 EUR, 1 Pip Kosten.
+
+| Durchgang | Bester Markt (Train) | Gefundene Aenderung | Train | Holdout 2026 | Entscheidung |
+|-----------|----------------------|---------------------|-------|--------------|--------------|
+| 1 | USDJPY | Keine Trades 12-20 UTC (dort 9-17 % Treffer, -0,55 R/Trade) | -16,0 -> +21,7 | +9,0 -> +15,4 | uebernommen |
+| 2 | USDJPY | Zusaetzlich 05-08 UTC sperren | +21,7 -> +32,4 | +15,4 -> +12,0 | **verworfen** (Ueberanpassung) |
+| 3 | USDJPY | Min-Stopp 1,24 ATR (kleine Stopps wurden oft ausgestoppt) | +21,7 -> +34,3 | +15,4 -> +19,7 | uebernommen |
+| 4 | USDJPY | Parameter-Sweep, Train-Sieger Impuls 1,2 ATR | +34,3 -> +53,6 | +19,7 -> +5,4 | **verworfen** |
+| 5 | USDJPY | Parameter-Sweep, Train-Sieger Grosstrend EMA 2400 | +34,3 -> +44,3 | +19,7 -> +19,0 | **verworfen** |
+
+Learning aus dem NZDUSD-Chart (letzte 30 Trades +17,4 R): Dort lag die Staerke bei Shorts (+13,5 R) und 00-07 UTC (50 % Treffer), bei den anderen Paaren war es umgekehrt (Shorts -25 R). Das Seiten-Muster ist **nicht** uebertragbar, das Uhrzeit-Muster schon: ueber die anderen 9 Maerkte 38 % Treffer bei 00-07 UTC, nur 10 % bei 13-17 UTC (72 Trades, -46,6 R). Zufallscheck: dass der beste von 10 Maerkten 12+ von 30 Treffern hat, passiert bei reinem Zufall in ca. 41 % der Faelle, NZDUSD allein beweist also nichts.
+
+### Vergleich aller Tests auf derselben Datenbasis
+
+| Version | Trades | Treffer | Summe R gesamt | Train | Holdout 2026 | Max-Drawdown |
+|---------|--------|---------|----------------|-------|--------------|--------------|
+| T1 Original (kein Filter) | 496 | 24 % | -48,2 | -30,6 | -17,6 | 88,5 R |
+| T2 Koerper-Filter 0,6 (15m-Lernen) | 311 | 20 % | -78,0 | -61,8 | -16,1 | 89,6 R |
+| T3 Grosstrend EMA 600 | 407 | 24 % | -29,4 | -25,8 | -3,6 | 74,3 R |
+| T4 Grosstrend EMA 1200 | 343 | 23 % | -36,4 | -30,2 | -6,2 | 76,5 R |
+| T5 Grosstrend EMA 2400 | 313 | 25 % | -16,5 | -17,3 | +0,8 | 56,6 R |
+| T6 Grosstrend EMA 4800 (Stand vor /goal) | 300 | 25 % | -7,0 | -16,0 | +9,0 | 45,7 R |
+| T7 T6 + CRV 1:2 | 315 | 35 % | +5,5 | -3,7 | +9,2 | 39,3 R |
+| T8 T6 + CRV 1:1,5 | 326 | 43 % | +7,5 | +2,2 | +5,3 | 29,0 R |
+| V1 + Zeitsperre 12-20 UTC | 204 | 30 % | +37,1 | +21,7 | +15,4 | 18,0 R |
+| V2 (verworfen) + Sperre 05-08 | 159 | 33 % | +44,5 | +32,4 | +12,0 | 18,5 R |
+| **V3 FINAL: + Min-Stopp 1,24 ATR** | **173** | **34 %** | **+54,0** | **+34,3** | **+19,7** | **11,8 R** |
+| V3 mit Min-Stopp 1,2 / 1,3 / 1,5 | 180 / 171 / 160 | 33 % | +50,8 / +52,1 / +46,6 | +32,3 / +32,4 / +30,6 | +18,6 / +19,7 / +16,0 | 12,8 / 10,7 / 14,5 R |
+| V3 ohne Grosstrend-Filter | 280 | 29 % | +36,5 | +32,5 | +4,0 | 22,1 R |
+| V3 + CRV 1:2 | 178 | 45 % | +56,1 | +31,2 | +25,0 | 11,2 R |
+
+Der Min-Stopp ist unempfindlich (1,2 bis 1,5 alle positiv), der Grosstrend-Filter traegt den Holdout (ohne ihn nur +4,0 R in 2026).
+
+### Finale Strategie V3 und bester Markt
+
+Regeln: bisherige OB + Trend + Golden Pocket, Grosstrend-EMA 4800 (H1), keine neuen Trades 12:00-19:59 UTC, Stopp mindestens 1,25 ATR, CRV 1:3.
+
+| Markt | Train | Holdout 2026 | Gesamt | Summe R |
+|-------|-------|--------------|--------|---------|
+| **USDJPY** | 15 Tr, +12,7 | 7 Tr, +8,9 | 22 Tr, 50 % | **+21,5 (= +21,5 %)** |
+| EURJPY | 13 Tr, +2,7 | 7 Tr, +8,9 | 20 Tr, 40 % | +11,6 |
+| NZDUSD | 11 Tr, +3,9 | 6 Tr, +6,6 | 17 Tr, 41 % | +10,5 |
+| USDCAD | 9 Tr, +6,9 | 1 Tr, -1,0 | 10 Tr | +5,9 |
+| EURUSD | 11 Tr, +0,1 | 4 Tr, +4,2 | 15 Tr | +4,3 |
+| AUDUSD | 14 Tr, +5,0 | 9 Tr, -1,7 | 23 Tr | +3,4 |
+| USDCHF | 10 Tr, +5,4 | 2 Tr, -2,1 | 12 Tr | +3,3 |
+| EURGBP | 12 Tr, +3,8 | 8 Tr, -0,6 | 20 Tr | +3,2 |
+| GBPJPY | 12 Tr, -4,2 | 8 Tr, +3,9 | 20 Tr | -0,3 |
+| GBPUSD | 7 Tr, -2,1 | 7 Tr, -7,3 | 14 Tr | -9,3 |
+
+USDJPY war schon im Train der beste Markt und ist es im Holdout (zusammen mit EURJPY) weiterhin. Pro Markt sind es aber nur 1-9 Trades im Holdout, die Reihenfolge ist also unsicher. Ein Markt hat weniger als 30 Trades in 2,7 Jahren.
+
+### Grenzen
+- Zwei Regeln (Zeit, Min-Stopp) auf 173 Trades. Die Zeitsperre kommt aus dem Train und hat sich 2026 bestaetigt, der Min-Stopp wurde mit dem Holdout als Pruefstein uebernommen (der Holdout ist damit nicht mehr voellig ungesehen).
+- Yahoo-Daten, Python-Nachbau, keine TradingView-Pruefung. 12-20 UTC ist die US-Handelszeit inkl. Datenveroeffentlichungen, plausibel, aber nur beobachtet.
+- Alle Ergebnisse in R, 1 Pip Kosten, kein Zinseszins.
