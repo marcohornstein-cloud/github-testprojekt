@@ -279,3 +279,16 @@ USDJPY +21,5 (22 Trades), EURJPY +11,6, NZDUSD +10,5, NZDJPY +8,6 (neues Paar, 1
 
 ### Fazit Runde 2
 Es wurde keine weitere Regel uebernommen. Die Strategie V3 ist nach 10 weiteren Paaren ein Verlustbegrenzer mit leicht positivem Ergebnis (+36,7 R in 2,7 Jahren auf 329 Trades, davon fast alles in 2024 und 2026), kein belegter Gewinnbringer.
+
+## 13. Ziel 10 % pro Monat: Realitaetscheck (16.12.2026)
+
+Basis: V3 und Varianten auf 20 Paaren, H1, 33 Monate, 1 % Risiko pro Trade (1 R = 1 %), ohne Zinseszins.
+
+| Variante | Trades/Monat | Mittel R/Monat | Median | Monate >= 10 % | schlechtester Monat | Max-Drawdown | Risiko/Trade fuer 10 %/Monat | Drawdown dann |
+|----------|--------------|----------------|--------|----------------|---------------------|--------------|------------------------------|---------------|
+| V3 | 10,0 | +1,11 | +0,30 | 2 von 33 | -8,2 | 26,1 R | 9,0 % | ca. 235 % |
+| V3 + Break-even 1R | 10,6 | +1,42 | +0,36 | 2 von 33 | -8,5 | 14,6 R | 7,1 % | ca. 103 % |
+| V3 + CRV 1:2 | 10,2 | +0,91 | -0,17 | 0 von 33 | -9,4 | 23,8 R | 11,0 % | ca. 261 % |
+| V3, Impuls 1,2 ATR | 17,6 | +1,69 | -1,05 | 7 von 33 | -12,6 | 49,4 R | 5,9 % | ca. 292 % |
+
+Ergebnis: Die Strategie macht im Mittel rund 1-1,7 % pro Monat bei 1 % Risiko, der typische Monat liegt nahe 0. 10 % pro Monat im Schnitt wuerden 6-11 % Risiko pro Trade verlangen, der historische Drawdown waere dann 100-290 % des Kontos (Totalverlust). Ein Parameter-Satz, der im Backtest 10 % pro Monat schafft, waere angepasst, nicht belegt. Es wurde deshalb keine weitere Anpassung vorgenommen.
