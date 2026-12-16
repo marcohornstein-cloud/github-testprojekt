@@ -159,3 +159,33 @@ Yahoo-H1-Daten ca. Maerz 2024 bis 16.12.2026, 1 R = 1 % von 10.000 EUR, ohne Zin
 | Summe | 242 Trades, -57,0 % (Schnitt -5,7 %) | 300 Trades, -63,0 % (Schnitt -6,3 %) |
 
 Mit Filter haben nicht alle Paare 30 Trades im Datensatz (17-30). Die Trefferquote liegt bei 12-29 %, Break-even bei CRV 1:3 waere 25 %.
+
+## 10. Warum USDJPY so viel Plus gemacht hat, und neue Anpassung (16.12.2026)
+
+Daten: H1, ca. Maerz 2024 bis 16.12.2026, 10 Paare, ohne Filter 496 Trades.
+
+**USDJPY, letzte 30 Trades (ohne Filter): +11,2 R, 10 Treffer.**
+- Longs: 14 Trades, 50 % Treffer, +13,7 R. Shorts: 16 Trades, 19 % Treffer, -2,5 R.
+- Die anderen 9 Paare: Longs -0,10 R/Trade, Shorts -0,18 R/Trade, beide verlieren.
+- Kerzen: Gewinner und Verlierer unterscheiden sich kaum (Docht 0,33 vs 0,21 bei USDJPY, bei den anderen Paaren 0,23 vs 0,23; Koerper 0,47 vs 0,51). Kein uebertragbares Kerzenmuster.
+- Uhrzeit: Gewinner bei 01, 01, 03, 06, 08, 13, 14, 18, 20, 20 Uhr UTC, also keine feste Zeit.
+- Schluss: Der Gewinn kam aus Long-Trades in einem steigenden Markt, also aus der Richtung des Grosstrends, nicht aus Kerze oder Uhrzeit.
+
+**Anpassung:** Long nur ueber, Short nur unter einer langen EMA (H1: 4800 Kerzen, ca. Tages-EMA200). Koerper-Filter standardmaessig aus.
+
+**Test (alle 10 Paare, H1, ca. 2,7 Jahre, 1 R = 1 %):**
+
+| Variante | Trades | Treffer | Summe R | 1. Haelfte | 2. Haelfte |
+|----------|--------|---------|---------|------------|------------|
+| Basis | 496 | 24 % | -48,2 | +4,6 | -52,7 |
+| Koerper < 0,6 | 311 | 20 % | -78,0 | -21,5 | -56,5 |
+| Grosstrend EMA 600 | 407 | 24 % | -29,4 | +3,5 | -32,9 |
+| Grosstrend EMA 1200 | 343 | 23 % | -36,4 | -7,2 | -29,2 |
+| Grosstrend EMA 2400 | 313 | 25 % | -16,5 | +0,1 | -16,6 |
+| **Grosstrend EMA 4800** | **300** | **25 %** | **-7,0** | **+2,3** | **-9,3** |
+| EMA 2400, CRV 1:2 | 328 | 34 % | -8,3 | +13,4 | -21,7 |
+| EMA 2400, CRV 1:1,5 | 340 | 41 % | -7,2 | +8,0 | -15,2 |
+
+Letzte 30 Trades pro Markt mit neuer Einstellung (EMA 4800): EURUSD -4,8 %, GBPUSD -15,9 %, USDJPY +5,4 %, USDCHF -12,3 %, AUDUSD -9,3 %, USDCAD -0,9 %, NZDUSD +17,4 %, EURGBP +4,3 %, EURJPY +5,3 %, GBPJPY -2,1 %. Schnitt -1,3 % (vorher -6,3 %).
+
+**Urteil:** Der Grosstrend-Filter halbiert bis viertelt die Verluste ueber alle Varianten, macht die Strategie auf H1 aber nicht profitabel (Break-even, in der 2. Haelfte weiter negativ). Der Koerper-Filter von 15m ist auf H1 schaedlich. Kein Beleg fuer einen echten Vorteil.

@@ -1,6 +1,6 @@
 //@version=6
-// Orderblock + Trend + Golden Pocket (Journal-Version: 15-Min, EURGBP / USDCAD / EURJPY)
-// Neu aus dem Trade-Journal: Signalkerze darf kein Vollkoerper sein (siehe trade_journal.md)
+// Orderblock + Trend + Golden Pocket (Journal-Version, H1)
+// Neu: Grosstrend-Filter (htfLen). Der Koerper-Filter ist standardmaessig aus, auf 15m war 0.6 gut, auf H1 nicht (siehe trade_journal.md)
 // Nachbau der Strategie aus dem TikTok-Video von @trades.mika:
 //   - 5-Minuten-Chart
 //   - Setup mit Orderblock + Trend + Golden Pocket (Fib 0.618 - 0.65) gleichzeitig
@@ -9,7 +9,7 @@
 //   - ca. 1 Trade pro Woche
 // Die Regeln fuer "Orderblock" und "Trend" sind im Video nicht definiert - die
 // Definitionen unten sind meine Interpretation und ueber die Inputs anpassbar.
-strategy("OB + Trend + Golden Pocket (15m, Koerper-Filter)", overlay = true,
+strategy("OB + Trend + Golden Pocket (H1, Grosstrend-Filter)", overlay = true,
      initial_capital = 10000, currency = currency.USD,
      default_qty_type = strategy.fixed, default_qty_value = 20000,
      pyramiding = 0, commission_type = strategy.commission.cash_per_order,
@@ -27,7 +27,8 @@ obLookback  = input.int(10,     "Orderblock: Rueckblick (Kerzen)", minval = 2)
 atrLen      = input.int(14,     "ATR Laenge", minval = 1)
 slBufATR    = input.float(0.25, "SL-Puffer (x ATR)", step = 0.05)
 maxRiskATR  = input.float(4.0,  "Max. Risiko (x ATR), sonst kein Trade", step = 0.5)
-maxBodyPct  = input.float(0.6,  "Signalkerze: Koerper max. x der Kerzenspanne (1.0 = Filter aus)", minval = 0.1, maxval = 1.0, step = 0.05)
+maxBodyPct  = input.float(1.0,  "Signalkerze: Koerper max. x der Kerzenspanne (1.0 = Filter aus; 15m: 0.6)", minval = 0.1, maxval = 1.0, step = 0.05)
+htfLen      = input.int(4800,   "Uebergeordneter Trend: EMA-Laenge in Kerzen (0 = aus; H1: 4800 = ca. Tages-EMA200)", minval = 0)
 oneWeekly   = input.bool(false, "Max. 1 Trade pro Woche (Video: an; Journal-Test: aus)")
 lineW       = input.int(1,      "Linienbreite SL/TP/Einstieg", minval = 1, maxval = 4)
 showBoxes   = input.bool(true,  "Risiko-/Ziel-Boxen anzeigen")
@@ -39,6 +40,10 @@ emaF   = ta.ema(close, emaFastLen)
 emaS   = ta.ema(close, emaSlowLen)
 trendUp = emaF > emaS and close > emaS
 trendDn = emaF < emaS and close < emaS
+// Uebergeordneter Trend: nur Long ueber, nur Short unter dieser langen EMA (aus dem USDJPY-Vergleich: Gewinne kamen aus Trades in Richtung des grossen Trends)
+emaH     = ta.ema(close, math.max(htfLen, 1))
+htfLongOk  = htfLen == 0 or close > emaH
+htfShortOk = htfLen == 0 or close < emaH
 
 // ---- Swings (fuer Fibonacci-Bein) ----
 var float lastPH = na
@@ -106,8 +111,8 @@ longRisk  = close - longSl
 shortRisk = shortSl - close
 
 bodyOk   = math.abs(close - open) <= maxBodyPct * (high - low)
-longSig  = trendUp and legUp and longTouch and bodyOk and close > open and longRisk > 0 and longRisk <= maxRiskATR * atr
-shortSig = trendDn and legDn and shortTouch and bodyOk and close < open and shortRisk > 0 and shortRisk <= maxRiskATR * atr
+longSig  = trendUp and legUp and longTouch and bodyOk and htfLongOk and close > open and longRisk > 0 and longRisk <= maxRiskATR * atr
+shortSig = trendDn and legDn and shortTouch and bodyOk and htfShortOk and close < open and shortRisk > 0 and shortRisk <= maxRiskATR * atr
 
 var float pendEn = na
 var float pendSl = na
@@ -171,6 +176,7 @@ if newDir != 0
 // ---- Darstellung ----
 plot(emaF, "EMA schnell", color = color.new(color.orange, 0))
 plot(emaS, "EMA langsam", color = color.new(color.blue, 0))
+plot(htfLen > 0 ? emaH : na, "Uebergeordneter Trend", color = color.new(color.purple, 0), linewidth = 2)
 plot(obBullLo, "Bull-OB unten", color = color.new(color.green, 60), style = plot.style_linebr)
 plot(obBullHi, "Bull-OB oben", color = color.new(color.green, 60), style = plot.style_linebr)
 plot(obBearLo, "Bear-OB unten", color = color.new(color.red, 60), style = plot.style_linebr)
