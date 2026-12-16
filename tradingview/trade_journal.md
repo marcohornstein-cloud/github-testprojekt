@@ -248,3 +248,34 @@ USDJPY war schon im Train der beste Markt und ist es im Holdout (zusammen mit EU
 - Zwei Regeln (Zeit, Min-Stopp) auf 173 Trades. Die Zeitsperre kommt aus dem Train und hat sich 2026 bestaetigt, der Min-Stopp wurde mit dem Holdout als Pruefstein uebernommen (der Holdout ist damit nicht mehr voellig ungesehen).
 - Yahoo-Daten, Python-Nachbau, keine TradingView-Pruefung. 12-20 UTC ist die US-Handelszeit inkl. Datenveroeffentlichungen, plausibel, aber nur beobachtet.
 - Alle Ergebnisse in R, 1 Pip Kosten, kein Zinseszins.
+
+## 12. Runde 2: zehn neue Paare, fuenf weitere Durchgaenge (16.12.2026)
+
+Neu: zehn bisher nie angesehene Paare (EURAUD, EURCAD, EURCHF, EURNZD, AUDJPY, CADJPY, NZDJPY, CHFJPY, GBPAUD, GBPCHF) als Gegenprobe, dazu Break-even- und Zeit-Stopp-Ausstieg im Test. Suche auf allen 20 Paaren bis 31.12.2025, Pruefung auf 2026 (Annahme nur, wenn 2026 insgesamt und auf den neuen Paaren nicht schlechter wird).
+
+**Gegenprobe V3 (Stand Runde 1) auf den 10 neuen Paaren, ganzer Zeitraum:** 156 Trades, 23 % Treffer, -17,3 R (Original: -49,2 R, nur Grosstrend: -31,6 R). Der Gewinn von +54 R auf den alten Paaren war also zu einem guten Teil Anpassung. GBPCHF allein -16,7 R (1 Treffer in 20), ohne GBPCHF etwa Break-even.
+
+| Durchgang | Kandidat (Train, 20 Paare) | Ergebnis |
+|-----------|---------------------------|----------|
+| 1 | Anlauf der letzten 10 Kerzen < 0,94 ATR (sonst sperren), Train +5,9 -> +14,5 | 2026 +30,8 -> +15,2, **verworfen** |
+| 2, 3 | keine Regel erfuellt die Bedingungen (konsistent in beiden Train-Haelften und im besten Markt) | keine Aenderung |
+| 4 | Parameter-Sweep, Train-Sieger Impuls 1,2 ATR (+46,9 R, aber doppelt so viele Trades) | 2026 +30,8 -> +9,0, **verworfen** |
+| 5 | Parameter-Sweep, Train-Sieger Break-even bei 1R (+23,2 R) | 2026 gesamt +23,6, auf den neuen Paaren -0,7 statt +11,0, **verworfen** |
+
+### Vergleich auf 20 Paaren, H1, ca. 2,7 Jahre (Summe R)
+
+| Version | Trades | Treffer | Gesamt | Max-Drawdown | 2024 | 2025 | 2026 |
+|---------|--------|---------|--------|--------------|------|------|------|
+| Original | 904 | 23 % | -97,4 | 144,1 R | +4,7 | -109,1 | +7,0 |
+| nur Grosstrend EMA 4800 | 552 | 24 % | -38,6 | 93,7 R | -8,6 | -69,3 | +39,3 |
+| **V3 (Grosstrend + Zeitsperre + Min-Stopp)** | 329 | 29 % | **+36,7** | 26,1 R | +28,1 | -22,1 | +30,8 |
+| V3 + Break-even bei 1R | 350 | 21 % | +46,8 | **14,6 R** | +28,8 | **-5,5** | +23,6 |
+| V3 + CRV 1:2 | 337 | 37 % | +30,1 | 23,8 R | +23,4 | -21,4 | +28,1 |
+
+Learning: **2025 war fuer alle Versionen das Problemjahr** (Original -109 R). V3 begrenzt den Schaden, Break-even begrenzt ihn weiter (Drawdown 26 -> 14,6 R, 2025 -22 -> -5,5 R), kostet aber einen Teil des Gewinns 2026. Break-even ist als optionaler Input (beR) im Script, Standard aus.
+
+### Bester Markt V3 auf 20 Paaren (Summe R)
+USDJPY +21,5 (22 Trades), EURJPY +11,6, NZDUSD +10,5, NZDJPY +8,6 (neues Paar, 11 Trades), USDCAD +5,9; schwach: GBPCHF -16,7, GBPUSD -9,3, EURCHF -6,4.
+
+### Fazit Runde 2
+Es wurde keine weitere Regel uebernommen. Die Strategie V3 ist nach 10 weiteren Paaren ein Verlustbegrenzer mit leicht positivem Ergebnis (+36,7 R in 2,7 Jahren auf 329 Trades, davon fast alles in 2024 und 2026), kein belegter Gewinnbringer.
