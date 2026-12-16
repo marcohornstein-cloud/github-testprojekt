@@ -1,5 +1,6 @@
 //@version=6
-// Orderblock + Trend + Golden Pocket (5-Min, EUR/USD)
+// Orderblock + Trend + Golden Pocket (Journal-Version: 15-Min, EURGBP / USDCAD / EURJPY)
+// Neu aus dem Trade-Journal: Signalkerze darf kein Vollkoerper sein (siehe trade_journal.md)
 // Nachbau der Strategie aus dem TikTok-Video von @trades.mika:
 //   - 5-Minuten-Chart
 //   - Setup mit Orderblock + Trend + Golden Pocket (Fib 0.618 - 0.65) gleichzeitig
@@ -8,7 +9,7 @@
 //   - ca. 1 Trade pro Woche
 // Die Regeln fuer "Orderblock" und "Trend" sind im Video nicht definiert - die
 // Definitionen unten sind meine Interpretation und ueber die Inputs anpassbar.
-strategy("OB + Trend + Golden Pocket (EURUSD 5m)", overlay = true,
+strategy("OB + Trend + Golden Pocket (15m, Koerper-Filter)", overlay = true,
      initial_capital = 10000, currency = currency.USD,
      default_qty_type = strategy.fixed, default_qty_value = 20000,
      pyramiding = 0, commission_type = strategy.commission.cash_per_order,
@@ -26,7 +27,8 @@ obLookback  = input.int(10,     "Orderblock: Rueckblick (Kerzen)", minval = 2)
 atrLen      = input.int(14,     "ATR Laenge", minval = 1)
 slBufATR    = input.float(0.25, "SL-Puffer (x ATR)", step = 0.05)
 maxRiskATR  = input.float(4.0,  "Max. Risiko (x ATR), sonst kein Trade", step = 0.5)
-oneWeekly   = input.bool(true,  "Max. 1 Trade pro Woche (wie im Video)")
+maxBodyPct  = input.float(0.6,  "Signalkerze: Koerper max. x der Kerzenspanne (1.0 = Filter aus)", minval = 0.1, maxval = 1.0, step = 0.05)
+oneWeekly   = input.bool(false, "Max. 1 Trade pro Woche (Video: an; Journal-Test: aus)")
 lineW       = input.int(1,      "Linienbreite SL/TP/Einstieg", minval = 1, maxval = 4)
 showBoxes   = input.bool(true,  "Risiko-/Ziel-Boxen anzeigen")
 boxW        = input.int(150,    "Breite der Trade-Box (Kerzen)", minval = 5, maxval = 400)
@@ -103,8 +105,9 @@ shortSl = obBearHi + slBufATR * atr
 longRisk  = close - longSl
 shortRisk = shortSl - close
 
-longSig  = trendUp and legUp and longTouch and close > open and longRisk > 0 and longRisk <= maxRiskATR * atr
-shortSig = trendDn and legDn and shortTouch and close < open and shortRisk > 0 and shortRisk <= maxRiskATR * atr
+bodyOk   = math.abs(close - open) <= maxBodyPct * (high - low)
+longSig  = trendUp and legUp and longTouch and bodyOk and close > open and longRisk > 0 and longRisk <= maxRiskATR * atr
+shortSig = trendDn and legDn and shortTouch and bodyOk and close < open and shortRisk > 0 and shortRisk <= maxRiskATR * atr
 
 var float pendEn = na
 var float pendSl = na

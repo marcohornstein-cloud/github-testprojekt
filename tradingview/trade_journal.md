@@ -1,0 +1,54 @@
+# Trade-Journal: OB + Trend + Golden Pocket (15 Min)
+
+Stand: 16.12.2026. Alle Ergebnisse sind Backtests auf Yahoo-Finance-Daten (15 Min, ca. 60 Tage, 23.09.–16.12.2026), 1 Pip Kosten pro Trade, SL zuerst bei gleichzeitigem Treffer. Das TradingView-Feed (FXCM) weicht leicht ab.
+
+## 1. Deine 5 Screenshot-Trades (meine Lesart der Charts, 15 Min)
+
+| # | Paar | Richtung | Entry | SL (Pips) | TP (Pips) | Ergebnis | Kerzenstruktur / Beobachtung |
+|---|------|----------|-------|-----------|-----------|----------|------------------------------|
+| 1 | EURGBP | Short | 0.84792 | 0.84877 (8,5) | 0.84536 (25,6) | **SL** (im Script-Backtest bestaetigt: 05.10. 16:30, SL) | Abwaertstrend, Signalkerze mit langem oberem Docht ueber dem OB, danach ca. 100 Kerzen seitwaerts ueber Entry, SL gerissen, TP erst spaeter |
+| 2 | EURGBP | Long | 0.83697 | 0.83656 (4) | 0.83820 | **SL** (visuell) | EMAs flach/verschlungen, Signalkerze mit kleinem Unterdocht, Kurs fiel sofort durch den SL |
+| 3 | EURGBP | Short | 0.83442 | 0.83501 (6) | 0.83265 (18) | **TP** (Script-Backtest bestaetigt: 02.12. 10:00, TP) | Kurs lief zuerst zum TP, kam erst spaeter ueber den SL zurueck |
+| 4 | EURGBP | Long | 0.83527 | 0.83472 (5,5) | 0.83693 | **TP** (visuell) | Sehr langer Unterdocht weit unter dem SL (Stop-Run), danach steiler Anstieg, TP in ca. 10 Kerzen |
+| 5 | USDCAD | Long | 1.43926 | 1.43793 (13) | ca. 1.44326 | **TP** (visuell) | Spike unter das SL-Niveau, danach bullische Engulfing-Kerze, TP in 10-15 Kerzen |
+
+Unsicher: Ergebnis von 2, 4, 5 ist nur aus dem Bild gelesen, nicht bestaetigt. Trade 3 war visuell nicht eindeutig, der Backtest sagt TP.
+
+## 2. Hypothesen aus den 5 Trades (n=5) und was der Test daraus macht
+
+| Hypothese | Test auf 20 Signalen (EURGBP+USDCAD) | Urteil |
+|-----------|--------------------------------------|--------|
+| Gewinner haben klaren EMA-Abstand / steile Steigung | Trefferquote bei hohem und niedrigem Abstand je 50 % | **widerlegt** |
+| Stop-Run (Docht ueber/unter OB) vor der Signalkerze | 60 % vs. 40 % Treffer, schwacher Effekt | unklar, nicht eingebaut |
+| Kleiner Stop (<=1,5 ATR) gewinnt oefter | 75 % im Lernset, aber 0/5 auf AUDUSD, 0/2 auf GBPUSD | **nicht robust, nicht eingebaut** |
+| Signalkerze mit grossem Koerper = hinterhergelaufen, verliert | Koerper >= 60 % der Spanne: **0 von 5 Treffern**; auf 4 ungesehenen Paaren 27 % -> 42 % Treffer, Summe R -2,9 -> +15,2 | **bestaetigt, eingebaut** |
+
+## 3. Der Koerper-Filter (neu)
+
+Regel: `abs(close-open) <= 0,6 * (high-low)` der Signalkerze. Eine Kerze mit Docht (Ablehnung) darf Signal sein, eine Kerze ohne Docht nicht.
+
+Schwellen-Test auf allen 80 Signalen (6 Paare, 15 Min, 60 Tage):
+
+| Koerper kleiner als | Trades | Treffer | Summe R |
+|---------------------|--------|---------|---------|
+| 0,3 | 20 | 60 % | +30,1 |
+| 0,5 | 31 | 55 % | +35,0 |
+| **0,6 (Standard)** | 41 | 51 % | **+38,1** |
+| 0,7 | 47 | 47 % | +35,4 |
+| 0,8 | 55 | 40 % | +26,3 |
+| kein Filter | 80 | 32 % | +14,2 |
+
+Die Kurve ist glatt und faellt monoton, es ist also keine Zufallsspitze bei genau einem Wert.
+
+## 4. Ehrliche Grenzen
+
+- Nur ca. 60 Tage 15-Min-Daten, 80 Signale insgesamt, viele in Clustern (z. B. 3 Signale in einer Stunde am 07.10.). Das ist kein Beweis.
+- EURGBP und EURJPY liefen in diesem Zeitraum in klaren Trends, fast alle Signale waren Shorts. Ein Seitwaertsmarkt ist nicht getestet.
+- Ohne Filter liegen die 4 neuen Paare bei 27 % Treffern, das ist etwa Break-even bei CRV 1:3 (25 %). Der Rohansatz hat ohne Filter fast keinen Vorteil.
+- Der Filter wurde auf den Daten gefunden, auf denen er getestet wurde, nur die 4 Paare ausser EURGBP/USDCAD waren ungesehen. Echte Pruefung: Vorwaertstest auf kommenden Trades.
+- Ergebnisse in R, nicht in Geld. Bei 1 % Risiko auf 10.000 EUR entspricht 1 R etwa 100 EUR (ohne Zinseszins).
+
+## 5. Offen
+
+- Bitte Ergebnisse der Trades 2, 4, 5 bestaetigen.
+- Weitere Trades schicken, mindestens 5, auch Verlierer.
