@@ -161,11 +161,13 @@ if tradeActive
 if closedNow and tradeActive
     idx = strategy.closedtrades - 1
     pnl = strategy.closedtrades.profit(idx)
-    label.new(bar_index, strategy.closedtrades.exit_price(idx), (pnl > 0 ? "Take-Profit " : "Stop-Loss ") + str.tostring(pnl, "#.##"),
-         style = pnl > 0 ? label.style_label_down : label.style_label_up, color = pnl > 0 ? color.green : color.red, textcolor = color.white, size = size.small)
-    label.delete(enLbl)
-    label.delete(slLbl)
-    label.delete(tpLbl)
+    win = pnl > 0
+    // Ergebnis-Box kraeftig einfaerben, die andere Box verblassen lassen
+    box.set_bgcolor(win ? rewardBox : riskBox, color.new(win ? color.green : color.red, 55))
+    box.set_bgcolor(win ? riskBox : rewardBox, color.new(win ? color.red : color.green, 95))
+    line.set_width(win ? tpLine : slLine, 3)
+    label.new(bar_index, strategy.closedtrades.exit_price(idx), (win ? "TAKE-PROFIT +" : "STOP-LOSS ") + str.tostring(pnl, "#.##") + " USD",
+         style = win ? label.style_label_down : label.style_label_up, color = win ? color.green : color.red, textcolor = color.white, size = size.normal)
     tradeActive := false
 if closedNow
     lastClosed := strategy.closedtrades
